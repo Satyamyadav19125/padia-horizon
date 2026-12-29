@@ -1,0 +1,3 @@
+<resources><color name="gold">#14201b</color>
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar"><item name="android:colorAccent">#1d6c94</item><item name="android:windowBackground">@color/gold</item></style>
+</resources>

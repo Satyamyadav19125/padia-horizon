@@ -1,0 +1,42 @@
+# Padia Horizon
+
+The Android app for field agents and clients of Padia Horizon. Version 0.17, a demo.
+
+## What is in it
+- **Field agent**: daily tasks, monitoring of AWD pipes, enrolling farmers, corrections, guidelines and AWD training, with a spoken summary on the pages.
+- **Client**: the project, its fields on the map and the reports.
+- **Team**: under development.
+
+## This is a demo
+- Farmers, phone numbers and readings are examples. Places and roads are real.
+- To sign in, choose a username; the example password is filled in.
+- There is no server yet. Nothing is saved or sent: closing the app resets everything.
+- Satellite pictures are loaded from the internet.
+
+## Build
+Needs Java 17 or newer and the Android SDK 36.
+
+```
+./gradlew assembleRelease
+./gradlew testDebugUnitTest
+```
+
+The app is in `app/build/outputs/apk/release`. It is signed with the test key of the computer that builds it; the Play Store needs a real key.
+
+## Where things are
+All code is in `app/src/main/java/earth/padiahorizon/horizon`, in Kotlin, without libraries.
+
+| File | What it holds |
+|---|---|
+| `App.kt` | Opening pages, going back, sheets, camera page |
+| `Field.kt` | Sign in and the field agent's pages |
+| `Client.kt` | The client's pages |
+| `Enroll.kt`, `Form.kt` | Enrollment pages and their questions |
+| `Data.kt` | The example day |
+| `Words.kt` | The spoken sentences |
+| `Geo.kt`, `Sat.kt` | Maps and satellite pictures |
+| `Ui.kt`, `Art.kt` | Buttons, boxes, text and drawings |
+
+Pictures, voice and places are in `app/src/main/assets`.
+
+Maps: roads and fields © OpenStreetMap contributors. Satellite pictures: Esri.
