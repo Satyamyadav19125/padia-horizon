@@ -13,6 +13,13 @@ The Android app for field agents and clients of Padia Horizon. Version 0.17, a d
 - There is no server yet. Nothing is saved or sent: closing the app resets everything.
 - Satellite pictures are loaded from the internet.
 
+## Install it on a phone
+1. On an Android phone (Android 7 or newer), open the [latest release](https://github.com/anordinarylefty-sketch/padia-horizon/releases/latest) and tap `Padia-Horizon-0.17.apk`.
+2. Open the downloaded file. If Android asks, allow your browser to install apps.
+3. Open Padia Horizon, choose Field agent or Client, choose a username and sign in.
+
+It does not run on an iPhone. The green **Code** button on GitHub gives the source code, not the app.
+
 ## Build
 Needs Java 17 or newer and the Android SDK 36.
 
