@@ -1,0 +1,15 @@
+{
+  "name": "padia-horizon",
+  "private": true,
+  "version": "0.17.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --open",
+    "build": "vite build",
+    "preview": "vite preview --open",
+    "test": "node web/test/same.mjs"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}
