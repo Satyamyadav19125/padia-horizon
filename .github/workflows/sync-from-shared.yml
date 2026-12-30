@@ -1,0 +1,52 @@
+# Keeps the private copy Satyamyadav19125/<name> the same as the shared repository
+# anordinarylefty-sketch/<name>. Vercel builds the website from the private copy.
+# In the shared repository this file does nothing.
+# It only adds what is new. It never overwrites or deletes anything.
+name: Sync from shared repository
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [sync-now]
+
+permissions:
+  contents: write
+
+concurrency: sync-from-shared
+
+jobs:
+  sync:
+    if: github.repository_owner == 'Satyamyadav19125'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SHARED: https://github.com/anordinarylefty-sketch/${{ github.event.repository.name }}
+      COPY: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+    steps:
+      - name: Bring in what is new
+        run: |
+          set -euo pipefail
+          git ls-remote --heads --tags --refs "$SHARED" | sort > shared.txt
+          git ls-remote --heads --tags --refs "$COPY" | sort > copy.txt
+          test -s shared.txt
+          if [ -z "$(comm -23 shared.txt copy.txt)" ]; then
+            echo "Already the same."
+            exit 0
+          fi
+          git init -q --bare work
+          cd work
+          git remote add shared "$SHARED"
+          git remote add copy "$COPY"
+          git fetch -q shared "+refs/heads/*:refs/heads/*" "+refs/tags/*:refs/tags/*"
+          git fetch -q copy "+refs/heads/*:refs/remotes/copy/*"
+          send() { git push copy "refs/heads/*:refs/heads/*" "refs/tags/*:refs/tags/*"; }
+          export GIT_LFS_SKIP_PUSH=1
+          if ! send; then
+            echo "Trying again with the large files."
+            git lfs fetch shared main
+            GIT_LFS_SKIP_PUSH=0 git lfs push copy main
+            send
+          fi
+          echo "Updated."
