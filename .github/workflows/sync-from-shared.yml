@@ -1,12 +1,12 @@
-# Keeps the private copy Satyamyadav19125/<name> the same as the shared repository
-# anordinarylefty-sketch/<name>. Vercel builds the website from the private copy.
+# Keeps the copy Satyamyadav19125/<name> the same as the shared repository
+# anordinarylefty-sketch/<name>. Vercel builds the website from that copy.
 # In the shared repository this file does nothing.
 # It only adds what is new. It never overwrites or deletes anything.
 name: Sync from shared repository
 
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "3-59/10 * * * *"
   workflow_dispatch:
   push:
     branches: [sync-now]
