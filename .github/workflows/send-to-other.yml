@@ -1,0 +1,75 @@
+# Sends every push to the other repository, at once and in both directions:
+#   anordinarylefty-sketch/<name>  <->  Satyamyadav19125/<name>
+# It needs the secret SYNC_KEY: a deploy key that may write to the other repository.
+# Without that key it does nothing.
+# It only adds what is new. It never overwrites or deletes anything. If both
+# repositories were changed differently, it stops with an error.
+name: Send to the other repository
+
+on:
+  push:
+    branches-ignore: [sync-now]
+    tags: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: send-to-other
+
+jobs:
+  send:
+    if: contains(fromJSON('["anordinarylefty-sketch", "Satyamyadav19125"]'), github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SYNC_KEY: ${{ secrets.SYNC_KEY }}
+      HERE: https://github.com/${{ github.repository }}
+      OTHER: ${{ github.repository_owner == 'Satyamyadav19125' && 'anordinarylefty-sketch' || 'Satyamyadav19125' }}/${{ github.event.repository.name }}
+    steps:
+      - name: Prepare the key
+        if: env.SYNC_KEY != ''
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SYNC_KEY" > ~/.ssh/sync
+          curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > ~/.ssh/known_hosts
+          test -s ~/.ssh/known_hosts
+          {
+            echo "GIT_SSH_COMMAND=ssh -i $HOME/.ssh/sync -o IdentitiesOnly=yes"
+            echo "READ=https://github.com/$OTHER"
+            echo "WRITE=git@github.com:$OTHER.git"
+          } >> "$GITHUB_ENV"
+      - name: Send what is new
+        if: env.SYNC_KEY != ''
+        run: |
+          set -euo pipefail
+          sleep "${WAIT:-10}"
+          git init -q --bare work
+          cd work
+          git fetch -q "$HERE" "+refs/heads/*:refs/heads/*" "+refs/tags/*:refs/tags/*"
+          git fetch -q --no-tags "$READ" "+refs/heads/*:refs/other/*"
+          git ls-remote --tags --refs "$READ" | cut -f2 > ../tags.txt
+          send=() ; bad=0
+          for b in $(git for-each-ref --format='%(refname:strip=2)' refs/heads); do
+            [ "$b" = sync-now ] && continue
+            if ! git rev-parse -q --verify "refs/other/$b" > /dev/null; then send+=("refs/heads/$b:refs/heads/$b")
+            elif git merge-base --is-ancestor "refs/heads/$b" "refs/other/$b"; then echo "$b: nothing new"
+            elif git merge-base --is-ancestor "refs/other/$b" "refs/heads/$b"; then send+=("refs/heads/$b:refs/heads/$b")
+            else echo "::error::Branch $b was changed differently in both repositories. Merge it by hand."; bad=1; fi
+          done
+          for t in $(git for-each-ref --format='%(refname)' refs/tags); do
+            grep -qxF "$t" ../tags.txt || send+=("$t:$t")
+          done
+          if [ ${#send[@]} -gt 0 ]; then
+            if ! GIT_LFS_SKIP_PUSH=1 git push "$WRITE" "${send[@]}"; then
+              echo "Trying again with the large files."
+              git remote add here "$HERE"
+              git lfs fetch here main
+              git lfs push "$WRITE" main
+              GIT_LFS_SKIP_PUSH=1 git push "$WRITE" "${send[@]}"
+            fi
+            echo "Sent."
+          fi
+          exit $bad

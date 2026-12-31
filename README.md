@@ -49,4 +49,4 @@ Pictures, voice and places are in `app/src/main/assets`.
 Maps: roads and fields © OpenStreetMap contributors. Satellite pictures: Esri.
 
 ## Two repositories
-This shared repository is the main one. `.github/workflows/sync-from-shared.yml` brings new work from here into the copy that Vercel builds, several times a day. It only adds and never overwrites.
+The shared repository (anordinarylefty-sketch) and the copy that Vercel builds (Satyamyadav19125) have the same content. `.github/workflows/send-to-other.yml` sends each push to the other one, in both directions. It needs the secret `SYNC_KEY` in both. `sync-from-shared.yml` also looks for new work several times a day. Both only add and never overwrite.
