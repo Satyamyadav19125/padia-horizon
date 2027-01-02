@@ -1,0 +1,60 @@
+# Brings in what is new in the other repository. It runs in both, so both stay the same:
+#   anordinarylefty-sketch/<name>  <->  Satyamyadav19125/<name>
+# It needs no key, because both repositories are public and each can read the other one.
+# It is set to every 10 minutes, but GitHub often starts it hours later.
+# To start it at once: push any commit to the branch sync-now, then delete that branch.
+# It only adds what is new. It never overwrites or deletes anything. If both
+# repositories were changed differently, it stops with an error.
+name: Bring in from the other repository
+
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [sync-now]
+
+permissions:
+  contents: write
+
+concurrency: bring-from-other
+
+jobs:
+  bring:
+    if: contains(fromJSON('["anordinarylefty-sketch", "Satyamyadav19125"]'), github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OTHER: https://github.com/${{ github.repository_owner == 'Satyamyadav19125' && 'anordinarylefty-sketch' || 'Satyamyadav19125' }}/${{ github.event.repository.name }}
+      HERE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+    steps:
+      - name: Bring in what is new
+        run: |
+          set -euo pipefail
+          git init -q --bare work
+          cd work
+          git fetch -q "$OTHER" "+refs/heads/*:refs/heads/*" "+refs/tags/*:refs/tags/*"
+          git fetch -q --no-tags "$HERE" "+refs/heads/*:refs/here/*"
+          git ls-remote --tags --refs "$HERE" | cut -f2 > ../tags.txt
+          new=() ; bad=0
+          for b in $(git for-each-ref --format='%(refname:strip=2)' refs/heads); do
+            [ "$b" = sync-now ] && continue
+            if ! git rev-parse -q --verify "refs/here/$b" > /dev/null; then new+=("refs/heads/$b:refs/heads/$b")
+            elif git merge-base --is-ancestor "refs/heads/$b" "refs/here/$b"; then echo "$b: nothing new"
+            elif git merge-base --is-ancestor "refs/here/$b" "refs/heads/$b"; then new+=("refs/heads/$b:refs/heads/$b")
+            else echo "::error::Branch $b was changed differently in both repositories. Merge it by hand."; bad=1; fi
+          done
+          for t in $(git for-each-ref --format='%(refname)' refs/tags); do
+            grep -qxF "$t" ../tags.txt || new+=("$t:$t")
+          done
+          if [ ${#new[@]} -gt 0 ]; then
+            if ! GIT_LFS_SKIP_PUSH=1 git push "$HERE" "${new[@]}"; then
+              echo "Trying again with the large files."
+              git remote add other "$OTHER"
+              git lfs fetch other main
+              git lfs push "$HERE" main
+              GIT_LFS_SKIP_PUSH=1 git push "$HERE" "${new[@]}"
+            fi
+            echo "Brought in."
+          fi
+          exit $bad

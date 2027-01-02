@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 20
     env:
       SYNC_KEY: ${{ secrets.SYNC_KEY }}
+      TOKEN: ${{ github.token }}
       HERE: https://github.com/${{ github.repository }}
       OTHER: ${{ github.repository_owner == 'Satyamyadav19125' && 'anordinarylefty-sketch' || 'Satyamyadav19125' }}/${{ github.event.repository.name }}
     steps:
@@ -33,8 +34,8 @@ jobs:
           set -euo pipefail
           umask 077
           mkdir -p ~/.ssh
-          printf '%s\n' "$SYNC_KEY" > ~/.ssh/sync
-          curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > ~/.ssh/known_hosts
+          printf '%s\n' "$SYNC_KEY" | tr -d '\r' > ~/.ssh/sync
+          curl -fsS --retry 5 --retry-all-errors -H "Authorization: Bearer $TOKEN" https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > ~/.ssh/known_hosts
           test -s ~/.ssh/known_hosts
           {
             echo "GIT_SSH_COMMAND=ssh -i $HOME/.ssh/sync -o IdentitiesOnly=yes"
